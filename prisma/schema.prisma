@@ -7,12 +7,49 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole { GUEST HOST ADMIN SUPER_ADMIN }
-enum UserStatus { ACTIVE SUSPENDED PENDING }
-enum PropertyStatus { DRAFT PENDING_REVIEW PUBLISHED REJECTED SUSPENDED }
-enum BookingStatus { HOLD PENDING_HOST CONFIRMED CANCELLED COMPLETED EXPIRED }
-enum PaymentStatus { CREATED PENDING SUCCEEDED FAILED PARTIALLY_REFUNDED REFUNDED }
-enum PaymentMethod { ONLINE PAY_AT_PROPERTY }
+enum UserRole {
+  GUEST
+  HOST
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING
+}
+
+enum PropertyStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  REJECTED
+  SUSPENDED
+}
+
+enum BookingStatus {
+  HOLD
+  PENDING_HOST
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  SUCCEEDED
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  ONLINE
+  PAY_AT_PROPERTY
+}
 
 model User {
   id           String      @id @default(cuid())
