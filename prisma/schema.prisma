@@ -1,18 +1,175 @@
-generator client { provider = "prisma-client-js" }
-datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
 enum UserRole { GUEST HOST ADMIN SUPER_ADMIN }
 enum UserStatus { ACTIVE SUSPENDED PENDING }
 enum PropertyStatus { DRAFT PENDING_REVIEW PUBLISHED REJECTED SUSPENDED }
 enum BookingStatus { HOLD PENDING_HOST CONFIRMED CANCELLED COMPLETED EXPIRED }
 enum PaymentStatus { CREATED PENDING SUCCEEDED FAILED PARTIALLY_REFUNDED REFUNDED }
 enum PaymentMethod { ONLINE PAY_AT_PROPERTY }
-model User { id String @id @default(cuid()) name String email String? @unique phone String? @unique passwordHash String? avatarUrl String? status UserStatus @default(ACTIVE) roles UserRole[] @default([GUEST]) hostProfile HostProfile? properties Property[] @relation("HostProperties") bookings Booking[] @relation("GuestBookings") reviews Review[] createdAt DateTime @default(now()) updatedAt DateTime @updatedAt @@index([status]) }
-model HostProfile { id String @id @default(cuid()) userId String @unique verificationStatus String @default("NOT_SUBMITTED") bio String? payoutReference String? user User @relation(fields:[userId],references:[id],onDelete:Cascade) createdAt DateTime @default(now()) updatedAt DateTime @updatedAt }
-model Property { id String @id @default(cuid()) hostId String title String slug String @unique description String propertyType String status PropertyStatus @default(DRAFT) addressLine String locality String? city String state String pincode String country String @default("India") latitude Decimal? @db.Decimal(10,7) longitude Decimal? @db.Decimal(10,7) maxGuests Int @default(2) bedrooms Int @default(1) bathrooms Int @default(1) basePricePaise Int cleaningPaise Int @default(0) currency String @default("INR") images PropertyImage[] amenities PropertyAmenity[] calendar PropertyCalendar[] bookings Booking[] reviews Review[] host User @relation("HostProperties",fields:[hostId],references:[id]) createdAt DateTime @default(now()) updatedAt DateTime @updatedAt @@index([city,state,status]) @@index([hostId,status]) }
-model PropertyImage { id String @id @default(cuid()) propertyId String url String alt String? sortOrder Int @default(0) property Property @relation(fields:[propertyId],references:[id],onDelete:Cascade) @@index([propertyId,sortOrder]) }
-model Amenity { id String @id @default(cuid()) name String @unique category String properties PropertyAmenity[] }
-model PropertyAmenity { propertyId String amenityId String property Property @relation(fields:[propertyId],references:[id],onDelete:Cascade) amenity Amenity @relation(fields:[amenityId],references:[id],onDelete:Cascade) @@id([propertyId,amenityId]) }
-model PropertyCalendar { id String @id @default(cuid()) propertyId String date DateTime @db.Date isBlocked Boolean @default(false) pricePaise Int? property Property @relation(fields:[propertyId],references:[id],onDelete:Cascade) @@unique([propertyId,date]) @@index([date,isBlocked]) }
-model Booking { id String @id @default(cuid()) reference String @unique guestId String propertyId String checkIn DateTime @db.Date checkOut DateTime @db.Date adults Int @default(1) children Int @default(0) infants Int @default(0) nights Int subtotalPaise Int cleaningPaise Int @default(0) serviceFeePaise Int @default(0) taxesPaise Int @default(0) totalPaise Int commissionPaise Int @default(0) status BookingStatus @default(HOLD) paymentMethod PaymentMethod specialRequests String? holdExpiresAt DateTime? guest User @relation("GuestBookings",fields:[guestId],references:[id]) property Property @relation(fields:[propertyId],references:[id]) payment Payment? review Review? createdAt DateTime @default(now()) updatedAt DateTime @updatedAt @@index([propertyId,checkIn,checkOut,status]) @@index([guestId,createdAt]) }
-model Payment { id String @id @default(cuid()) bookingId String @unique provider String providerOrderId String? @unique providerPayId String? @unique amountPaise Int currency String @default("INR") status PaymentStatus @default(CREATED) method PaymentMethod rawResponse Json? booking Booking @relation(fields:[bookingId],references:[id]) createdAt DateTime @default(now()) updatedAt DateTime @updatedAt }
-model Review { id String @id @default(cuid()) bookingId String @unique propertyId String authorId String rating Int comment String? property Property @relation(fields:[propertyId],references:[id]) author User @relation(fields:[authorId],references:[id]) booking Booking @relation(fields:[bookingId],references:[id]) createdAt DateTime @default(now()) @@index([propertyId,createdAt]) }
+
+model User {
+  id           String      @id @default(cuid())
+  name         String
+  email        String?     @unique
+  phone        String?     @unique
+  passwordHash String?
+  avatarUrl    String?
+  status       UserStatus  @default(ACTIVE)
+  roles        UserRole[]  @default([GUEST])
+  hostProfile  HostProfile?
+  properties   Property[]  @relation("HostProperties")
+  bookings     Booking[]   @relation("GuestBookings")
+  reviews      Review[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  @@index([status])
+}
+
+model HostProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  verificationStatus String   @default("NOT_SUBMITTED")
+  bio                String?
+  payoutReference    String?
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Property {
+  id             String         @id @default(cuid())
+  hostId         String
+  title          String
+  slug           String         @unique
+  description    String
+  propertyType   String
+  status         PropertyStatus @default(DRAFT)
+  addressLine    String
+  locality       String?
+  city           String
+  state          String
+  pincode        String
+  country        String         @default("India")
+  latitude       Decimal?       @db.Decimal(10, 7)
+  longitude      Decimal?       @db.Decimal(10, 7)
+  maxGuests      Int            @default(2)
+  bedrooms       Int            @default(1)
+  bathrooms      Int            @default(1)
+  basePricePaise Int
+  cleaningPaise  Int            @default(0)
+  currency       String         @default("INR")
+  images         PropertyImage[]
+  amenities      PropertyAmenity[]
+  calendar       PropertyCalendar[]
+  bookings       Booking[]
+  reviews        Review[]
+  host           User           @relation("HostProperties", fields: [hostId], references: [id])
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  @@index([city, state, status])
+  @@index([hostId, status])
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  propertyId String
+  url        String
+  alt        String?
+  sortOrder  Int      @default(0)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  @@index([propertyId, sortOrder])
+}
+
+model Amenity {
+  id         String            @id @default(cuid())
+  name       String            @unique
+  category   String
+  properties PropertyAmenity[]
+}
+
+model PropertyAmenity {
+  propertyId String
+  amenityId  String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  amenity    Amenity  @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+  @@id([propertyId, amenityId])
+}
+
+model PropertyCalendar {
+  id         String   @id @default(cuid())
+  propertyId String
+  date       DateTime @db.Date
+  isBlocked  Boolean  @default(false)
+  pricePaise Int?
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  @@unique([propertyId, date])
+  @@index([date, isBlocked])
+}
+
+model Booking {
+  id              String        @id @default(cuid())
+  reference       String        @unique
+  guestId         String
+  propertyId      String
+  checkIn         DateTime      @db.Date
+  checkOut        DateTime      @db.Date
+  adults          Int           @default(1)
+  children        Int           @default(0)
+  infants         Int           @default(0)
+  nights          Int
+  subtotalPaise   Int
+  cleaningPaise   Int           @default(0)
+  serviceFeePaise Int           @default(0)
+  taxesPaise      Int           @default(0)
+  totalPaise      Int
+  commissionPaise Int           @default(0)
+  status          BookingStatus @default(HOLD)
+  paymentMethod   PaymentMethod
+  specialRequests String?
+  holdExpiresAt   DateTime?
+  guest           User          @relation("GuestBookings", fields: [guestId], references: [id])
+  property        Property      @relation(fields: [propertyId], references: [id])
+  payment         Payment?
+  review          Review?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  @@index([propertyId, checkIn, checkOut, status])
+  @@index([guestId, createdAt])
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  bookingId       String        @unique
+  provider        String
+  providerOrderId String?       @unique
+  providerPayId   String?       @unique
+  amountPaise     Int
+  currency        String        @default("INR")
+  status          PaymentStatus @default(CREATED)
+  method          PaymentMethod
+  rawResponse     Json?
+  booking         Booking       @relation(fields: [bookingId], references: [id])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  bookingId  String   @unique
+  propertyId String
+  authorId   String
+  rating     Int
+  comment    String?
+  property   Property @relation(fields: [propertyId], references: [id])
+  author     User     @relation(fields: [authorId], references: [id])
+  booking    Booking  @relation(fields: [bookingId], references: [id])
+  createdAt  DateTime @default(now())
+  @@index([propertyId, createdAt])
+}
